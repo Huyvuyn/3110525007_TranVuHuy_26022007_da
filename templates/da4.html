@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+{% block title %}DA4 — Ứng dụng Thống kê CSV{% endblock %}
+{% block content %}
+<header class="hero">
+  <div class="container">
+    <p class="eyebrow">DỰ ÁN 4 · da4_csv_stats.py</p>
+    <h1>Ứng dụng Thống kê Dữ liệu CSV</h1>
+    <p class="lead">Upload CSV trực tiếp vào RAM (tối đa 15 MB), chọn biến, xem bảng, tính 10 chỉ số thống kê và vẽ 5 loại biểu đồ.</p>
+  </div>
+</header>
+
+<main class="container section stack">
+  <section class="card">
+    <h2>1. Upload dữ liệu CSV</h2>
+    <div class="form-grid">
+      <input id="csv-file" type="file" accept=".csv,text/csv">
+      <select id="csv-sep">
+        <option value="auto">Phân cách: Tự động</option>
+        <option value=",">Dấu phẩy (,)</option>
+        <option value=";">Dấu chấm phẩy (;)</option>
+        <option value="&#9;">Tab</option>
+        <option value="|">Gạch đứng (|)</option>
+      </select>
+      <select id="csv-dec">
+        <option value=".">Thập phân: Dấu chấm (.)</option>
+        <option value=",">Thập phân: Dấu phẩy (,)</option>
+      </select>
+    </div>
+    <div class="btn-row">
+      <button type="button" class="btn primary" id="btn-upload">Đọc file đã chọn</button>
+      <button type="button" class="btn" id="btn-sample">Nạp sample_data.csv</button>
+      <button type="button" class="btn" id="btn-reload" disabled>Đọc lại với tùy chọn mới</button>
+    </div>
+    <p id="da4-status" class="muted">Chưa có dữ liệu.</p>
+    <div id="da4-summary" class="table-wrap"></div>
+  </section>
+
+  <section class="card" id="da4-controls" style="display:none;">
+    <h2>2. Chọn cột và Xem bảng dữ liệu</h2>
+    <label class="inline-check"><input type="checkbox" id="chk-num"> Chỉ hiện cột số</label>
+    <select id="sel-cols" multiple size="6" class="multi-select"></select>
+    <div class="btn-row">
+      <select id="sel-rows">
+        <option value="5">5 dòng</option>
+        <option value="10" selected>10 dòng</option>
+        <option value="20">20 dòng</option>
+        <option value="50">50 dòng</option>
+        <option value="100">100 dòng</option>
+      </select>
+      <label class="inline-check"><input type="checkbox" id="chk-idx"> Hiện chỉ số</label>
+      <button type="button" class="btn primary" id="btn-table">Hiện bảng</button>
+    </div>
+    <div id="da4-table" class="table-wrap"></div>
+
+    <hr class="sep">
+    <h2>3. Thống kê mô tả</h2>
+    <select id="sel-stats" multiple size="6" class="multi-select">
+      <option value="count" selected>Số hợp lệ</option>
+      <option value="missing" selected>Số thiếu</option>
+      <option value="mean" selected>Trung bình</option>
+      <option value="std" selected>Độ lệch chuẩn</option>
+      <option value="min" selected>Nhỏ nhất</option>
+      <option value="q1">Q1</option>
+      <option value="median" selected>Trung vị</option>
+      <option value="q3">Q3</option>
+      <option value="max" selected>Lớn nhất</option>
+      <option value="nunique">Số giá trị khác nhau</option>
+    </select>
+    <div class="btn-row">
+      <button type="button" class="btn primary" id="btn-stats">Tính thống kê</button>
+    </div>
+    <div id="da4-stats" class="table-wrap"></div>
+
+    <hr class="sep">
+    <h2>4. Vẽ biểu đồ</h2>
+    <div class="form-grid">
+      <select id="sel-chart">
+        <option value="hist">Histogram</option>
+        <option value="box">Boxplot</option>
+        <option value="scatter">Scatter</option>
+        <option value="line">Đường (Line)</option>
+        <option value="bar">Cột (Bar)</option>
+      </select>
+      <select id="sel-x"></select>
+      <select id="sel-y"></select>
+    </div>
+    <div class="form-grid" style="margin-top:0.75rem;">
+      <label>Số lớp (Bins): <strong id="v-bins">20</strong><input id="in-bins" type="range" min="5" max="100" step="5" value="20"></label>
+      <label>Rộng (inch): <strong id="v-w">9</strong><input id="in-w" type="range" min="5" max="16" step="0.5" value="9"></label>
+      <label>Cao (inch): <strong id="v-h">5</strong><input id="in-h" type="range" min="3" max="10" step="0.5" value="5"></label>
+    </div>
+    <div class="btn-row">
+      <button type="button" class="btn primary" id="btn-plot">Vẽ biểu đồ</button>
+    </div>
+    <div id="da4-chart-wrap" style="margin-top:1rem;"></div>
+  </section>
+</main>
+
+<script>
+let state = { sid: null, allCols: [], numCols: [] };
+
+function renderHtmlTable(headers, rows) {
+  let h = "<table><thead><tr>" + headers.map(x => "<th>" + x + "</th>").join("") + "</tr></thead><tbody>";
+  h += rows.map(r => "<tr>" + r.map(v => "<td>" + (v === null ? "" : v) + "</td>").join("") + "</tr>").join("");
+  return h + "</tbody></table>";
+}
+
+function fillColumns() {
+  const numOnly = document.getElementById("chk-num").checked;
+  const shown = numOnly ? state.numCols : state.allCols;
+  const sel = document.getElementById("sel-cols");
+  sel.innerHTML = shown.map((c, idx) => `<option value="${c}" ${idx < 5 ? "selected" : ""}>${c}</option>`).join("");
+  const sx = document.getElementById("sel-x");
+  const sy = document.getElementById("sel-y");
+  sx.innerHTML = state.allCols.map(c => `<option value="${c}">${c}</option>`).join("");
+  const yList = state.numCols.length ? state.numCols : state.allCols;
+  sy.innerHTML = yList.map(c => `<option value="${c}">${c}</option>`).join("");
+  updateChartControls();
+}
+
+function updateChartControls() {
+  const ct = document.getElementById("sel-chart").value;
+  document.getElementById("sel-x").disabled = (ct === "hist" || ct === "box");
+  document.getElementById("in-bins").disabled = (ct !== "hist");
+}
+
+function applyMeta(data) {
+  state.sid = data.session_id;
+  state.allCols = data.all_columns;
+  state.numCols = data.numeric_columns;
+  document.getElementById("da4-status").innerHTML =
+    `<strong style="color:#15803D">Đã đọc:</strong> ${data.file_name} | ${data.rows.toLocaleString()} dòng | ${data.cols} cột`;
+  document.getElementById("da4-summary").innerHTML = renderHtmlTable(
+    ["Cột", "Kiểu dữ liệu", "Hợp lệ", "Thiếu", "Phân biệt"],
+    data.summary.map(s => [s.column, s.dtype, s.valid, s.missing, s.nunique])
+  );
+  document.getElementById("da4-controls").style.display = "block";
+  document.getElementById("btn-reload").disabled = false;
+  fillColumns();
+}
+
+async function uploadCsv(endpoint, includeFile) {
+  const fd = new FormData();
+  if (includeFile) {
+    const f = document.getElementById("csv-file").files[0];
+    if (!f) { alert("Hãy chọn file CSV trước."); return; }
+    fd.append("file", f);
+  }
+  if (endpoint.endsWith("/reload")) fd.append("session_id", state.sid);
+  fd.append("separator", document.getElementById("csv-sep").value);
+  fd.append("decimal", document.getElementById("csv-dec").value);
+  const res = await fetch(endpoint, { method: "POST", body: fd });
+  const data = await res.json();
+  if (!res.ok) {
+    document.getElementById("da4-status").innerHTML = `<strong style="color:#B91C1C">Lỗi:</strong> ${data.detail}`;
+    return;
+  }
+  applyMeta(data);
+}
+
+const getSelected = id => Array.from(document.getElementById(id).selectedOptions).map(o => o.value);
+
+document.getElementById("btn-upload").addEventListener("click", () => uploadCsv("/da4/api/upload", true));
+document.getElementById("btn-sample").addEventListener("click", () => uploadCsv("/da4/api/load-sample", false));
+document.getElementById("btn-reload").addEventListener("click", () => uploadCsv("/da4/api/reload", false));
+document.getElementById("chk-num").addEventListener("change", fillColumns);
+document.getElementById("sel-chart").addEventListener("change", updateChartControls);
+
+[["in-bins","v-bins"],["in-w","v-w"],["in-h","v-h"]].forEach(([i, l]) => {
+  document.getElementById(i).addEventListener("input", e => { document.getElementById(l).textContent = e.target.value; });
+});
+
+document.getElementById("btn-table").addEventListener("click", async () => {
+  const res = await fetch("/da4/api/table", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      session_id: state.sid,
+      columns: getSelected("sel-cols"),
+      table_size: Number(document.getElementById("sel-rows").value),
+      show_index: document.getElementById("chk-idx").checked
+    })
+  });
+  const data = await res.json();
+  document.getElementById("da4-table").innerHTML = res.ok ? renderHtmlTable(data.headers, data.rows) : `<p class="error-box">${data.detail}</p>`;
+});
+
+document.getElementById("btn-stats").addEventListener("click", async () => {
+  const res = await fetch("/da4/api/stats", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      session_id: state.sid,
+      columns: getSelected("sel-cols"),
+      statistics: getSelected("sel-stats")
+    })
+  });
+  const data = await res.json();
+  document.getElementById("da4-stats").innerHTML = res.ok ? renderHtmlTable(data.headers, data.rows) : `<p class="error-box">${data.detail}</p>`;
+});
+
+document.getElementById("btn-plot").addEventListener("click", () => {
+  const q = new URLSearchParams({
+    session_id: state.sid,
+    chart_type: document.getElementById("sel-chart").value,
+    x_col: document.getElementById("sel-x").value,
+    y_col: document.getElementById("sel-y").value,
+    bins: document.getElementById("in-bins").value,
+    width: document.getElementById("in-w").value,
+    height: document.getElementById("in-h").value,
+    t: Date.now()
+  });
+  document.getElementById("da4-chart-wrap").innerHTML = `<img class="chart-img" src="/da4/api/chart.png?${q.toString()}" alt="Biểu đồ CSV">`;
+});
+</script>
+{% endblock %}

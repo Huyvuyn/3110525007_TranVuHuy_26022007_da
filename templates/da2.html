@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}DA2 — Dashboard Quản lí Điểm Sinh viên{% endblock %}
+{% block content %}
+<header class="hero">
+  <div class="container">
+    <p class="eyebrow">DỰ ÁN 2 · da2_scores.py</p>
+    <h1>Dashboard Quản lí Điểm Sinh viên</h1>
+    <p class="lead">Xử lí dữ liệu bằng Pandas, biểu đồ phân phối Seaborn PNG và biểu đồ cột tương tác Plotly.</p>
+  </div>
+</header>
+
+<main class="container section">
+  <form method="get" action="/da2" class="card filter-row">
+    <label for="class_name"><strong>Lọc theo lớp:</strong></label>
+    <select id="class_name" name="class_name" onchange="this.form.submit()">
+      <option value="">Tất cả lớp</option>
+      {% for item in classes %}
+      <option value="{{ item }}" {% if item == selected_class %}selected{% endif %}>{{ item }}</option>
+      {% endfor %}
+    </select>
+    <span class="muted">API: <code>/da2/api/summary</code> · <code>/da2/api/students</code></span>
+  </form>
+
+  <section class="kpi-grid">
+    <article class="card kpi"><b>{{ summary.student_count }}</b><span>Sinh viên</span></article>
+    <article class="card kpi"><b>{{ summary.mean_score }}</b><span>Điểm trung bình</span></article>
+    <article class="card kpi"><b>{{ summary.highest_score }}</b><span>Điểm cao nhất</span></article>
+    <article class="card kpi"><b>{{ summary.pass_rate }}%</b><span>Tỉ lệ đạt</span></article>
+  </section>
+
+  <section class="grid-2">
+    <article class="card">
+      <h2>Phân phối điểm (Seaborn PNG)</h2>
+      <img class="chart-img" src="/da2/charts/distribution.png?class_name={{ selected_class }}" alt="Phân phối điểm tổng kết">
+    </article>
+    <article class="card">
+      <h2>Xếp loại sinh viên (Plotly)</h2>
+      {{ plotly_chart | safe }}
+    </article>
+  </section>
+
+  <section class="card table-wrap" style="margin-top: 1.25rem;">
+    <h2>Bảng điểm chi tiết</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Mã SV</th><th>Họ tên</th><th>Lớp</th><th>Chuyên cần</th><th>Bài tập</th><th>Giữa kì</th><th>Cuối kì</th><th>Tổng kết</th><th>Xếp loại</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in students %}
+        <tr>
+          <td>{{ row.student_id }}</td><td>{{ row.full_name }}</td><td>{{ row.class_name }}</td>
+          <td>{{ row.attendance }}</td><td>{{ row.assignment }}</td><td>{{ row.midterm }}</td>
+          <td>{{ row.final }}</td><td><strong>{{ row.total_score }}</strong></td><td>{{ row.classification }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+</main>
+{% endblock %}

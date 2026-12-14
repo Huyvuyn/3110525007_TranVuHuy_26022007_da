@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}DA3 — Ứng dụng Hồi quy Tuyến tính{% endblock %}
+{% block content %}
+<header class="hero">
+  <div class="container">
+    <p class="eyebrow">DỰ ÁN 3 · da3_regression.py</p>
+    <h1>Dự đoán Điểm thi bằng Hồi quy Tuyến tính</h1>
+    <p class="lead">Chỉ nạp mô hình đã huấn luyện từ <code>artifacts/linear_regression.joblib</code> để dự đoán, không huấn luyện lại trên máy chủ.</p>
+  </div>
+</header>
+
+<main class="container section grid-sidebar">
+  <section class="card">
+    <h2>Nhập thông số đầu vào</h2>
+    {% if not model_ready %}
+    <p class="error-box">Chưa có tệp <code>artifacts/linear_regression.joblib</code>. Hãy chạy <code>scripts/da3_train_model.py</code>.</p>
+    {% else %}
+    <div class="slider-group">
+      <label>Giờ học (0–20): <strong id="v-hours">6.0</strong></label>
+      <input id="in-hours" type="range" min="0" max="20" step="0.5" value="6">
+    </div>
+    <div class="slider-group">
+      <label>Chuyên cần (50–100%): <strong id="v-att">80</strong></label>
+      <input id="in-att" type="range" min="50" max="100" step="1" value="80">
+    </div>
+    <div class="slider-group">
+      <label>Bài tập hoàn thành (0–10): <strong id="v-assign">7</strong></label>
+      <input id="in-assign" type="range" min="0" max="10" step="1" value="7">
+    </div>
+    <div class="slider-group">
+      <label>Điểm kì trước (0–10): <strong id="v-prev">6.5</strong></label>
+      <input id="in-prev" type="range" min="0" max="10" step="0.1" value="6.5">
+    </div>
+
+    <div class="btn-row">
+      <button type="button" class="btn primary" id="btn-predict">Dự đoán điểm</button>
+      <button type="button" class="btn" id="btn-reset">Đặt lại</button>
+    </div>
+
+    <div class="result-box" id="da3-result">Nhấn <strong>Dự đoán điểm</strong> để xem kết quả.</div>
+    {% endif %}
+  </section>
+
+  <aside class="card">
+    <h2>Thông tin mô hình Artifact</h2>
+    {% if metrics %}
+    <div class="meta-list">
+      <div><span>MAE (tập kiểm tra)</span><strong>{{ metrics.mae }}</strong></div>
+      <div><span>RMSE (tập kiểm tra)</span><strong>{{ metrics.rmse }}</strong></div>
+      <div><span>Hệ số R²</span><strong>{{ metrics.r2 }}</strong></div>
+      <div><span>Phiên bản scikit-learn</span><code>{{ sklearn_version }}</code></div>
+    </div>
+    {% endif %}
+    <p class="note-box">Dữ liệu tổng hợp 500 quan sát chỉ phục vụ mục đích giảng dạy và thực hành, không dùng đánh giá sinh viên thật.</p>
+  </aside>
+</main>
+
+<script>
+const pairs = [["in-hours","v-hours"],["in-att","v-att"],["in-assign","v-assign"],["in-prev","v-prev"]];
+pairs.forEach(([i, l]) => {
+  const el = document.getElementById(i);
+  if (el) el.addEventListener("input", () => { document.getElementById(l).textContent = el.value; });
+});
+
+async function runPredict() {
+  const btn = document.getElementById("btn-predict");
+  const box = document.getElementById("da3-result");
+  btn.disabled = true;
+  try {
+    const q = new URLSearchParams({
+      hours_studied: document.getElementById("in-hours").value,
+      attendance: document.getElementById("in-att").value,
+      assignments_completed: document.getElementById("in-assign").value,
+      previous_score: document.getElementById("in-prev").value
+    });
+    const res = await fetch("/da3/api/predict?" + q.toString());
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "Lỗi dự đoán");
+    box.innerHTML = "Điểm thi dự đoán: <strong class='big-score'>" + data.predicted_score.toFixed(2) + " / 10</strong>";
+  } catch (e) {
+    box.textContent = "Lỗi: " + e.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+const pBtn = document.getElementById("btn-predict");
+const rBtn = document.getElementById("btn-reset");
+if (pBtn) pBtn.addEventListener("click", runPredict);
+if (rBtn) rBtn.addEventListener("click", () => {
+  document.getElementById("in-hours").value = 6; document.getElementById("v-hours").textContent = "6.0";
+  document.getElementById("in-att").value = 80; document.getElementById("v-att").textContent = "80";
+  document.getElementById("in-assign").value = 7; document.getElementById("v-assign").textContent = "7";
+  document.getElementById("in-prev").value = 6.5; document.getElementById("v-prev").textContent = "6.5";
+  document.getElementById("da3-result").innerHTML = "Đã đặt lại giá trị mặc định.";
+});
+</script>
+{% endblock %}

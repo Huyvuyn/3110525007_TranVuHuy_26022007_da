@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Tổng hợp 4 Dự án Python{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='/css/style.css') }}">
+</head>
+<body>
+  <nav class="topbar">
+    <div class="container topbar-inner">
+      <a href="/" class="brand">
+        <span class="brand-title">Lập trình Python Nâng cao</span>
+        <span class="brand-sub">Trần Vũ Huy · 3110525007 · 25CKDL</span>
+      </a>
+      <div class="nav-links">
+        <a href="/" class="nav-link {% if active_page == 'home' %}active{% endif %}">Tổng quan</a>
+        <a href="/da1" class="nav-link {% if active_page == 'da1' %}active{% endif %}">DA1 · CLT</a>
+        <a href="/da2" class="nav-link {% if active_page == 'da2' %}active{% endif %}">DA2 · Điểm SV</a>
+        <a href="/da3" class="nav-link {% if active_page == 'da3' %}active{% endif %}">DA3 · Hồi quy</a>
+        <a href="/da4" class="nav-link {% if active_page == 'da4' %}active{% endif %}">DA4 · CSV</a>
+      </div>
+    </div>
+  </nav>
+
+  {% block content %}{% endblock %}
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>Trường Đại học Sư phạm - Đại học Đà Nẵng · Khoa Toán - Tin</span>
+      <span>API Docs: <a href="/docs">/docs</a> · Health: <a href="/health">/health</a></span>
+    </div>
+  </footer>
+</body>
+</html>

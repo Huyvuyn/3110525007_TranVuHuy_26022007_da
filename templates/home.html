@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Tổng quan 4 Dự án — Lập trình Python Nâng cao{% endblock %}
+{% block content %}
+<header class="hero">
+  <div class="container">
+    <p class="eyebrow">CỔNG TỔNG HỢP 4 DỰ ÁN THỰC HÀNH</p>
+    <h1>Bốn ứng dụng dữ liệu và học máy bằng Python</h1>
+    <p class="lead">Tổ chức theo 4 mô-đun độc lập (<code>da1_clt.py</code>, <code>da2_scores.py</code>, <code>da3_regression.py</code>, <code>da4_csv_stats.py</code>) hợp nhất trên cùng một máy chủ FastAPI.</p>
+  </div>
+</header>
+
+<main class="container section">
+  <div class="grid-2">
+    <a href="/da1" class="card link-card">
+      <span class="badge">DỰ ÁN 1 · da1_clt.py</span>
+      <h2>Mô phỏng Định lí Giới hạn Trung tâm</h2>
+      <p>Trình phát video MP4 H.264 minh họa sự hội tụ của trung bình mẫu và biến chuẩn hóa về phân phối chuẩn N(0, 1) khi n tăng từ 1 đến 100.</p>
+      <span class="card-cta">Mở Dự án 1 &rarr;</span>
+    </a>
+
+    <a href="/da2" class="card link-card">
+      <span class="badge">DỰ ÁN 2 · da2_scores.py</span>
+      <h2>Dashboard Quản lí Điểm Sinh viên</h2>
+      <p>Làm sạch dữ liệu bằng Pandas, tính điểm tổng kết, lọc theo lớp, vẽ Histogram tĩnh bằng Seaborn (PNG) và biểu đồ xếp loại tương tác Plotly.</p>
+      <span class="card-cta">Mở Dự án 2 &rarr;</span>
+    </a>
+
+    <a href="/da3" class="card link-card">
+      <span class="badge">DỰ ÁN 3 · da3_regression.py</span>
+      <h2>Ứng dụng Hồi quy Tuyến tính</h2>
+      <p>Nạp mô hình Pipeline đã huấn luyện từ artifact <code>linear_regression.joblib</code> để dự đoán điểm thi từ 4 biến đầu vào kèm chỉ số MAE, RMSE, R².</p>
+      <span class="card-cta">Mở Dự án 3 &rarr;</span>
+    </a>
+
+    <a href="/da4" class="card link-card">
+      <span class="badge">DỰ ÁN 4 · da4_csv_stats.py</span>
+      <h2>Ứng dụng Thống kê Dữ liệu CSV</h2>
+      <p>Tải lên file CSV trực tiếp trong RAM, tự nhận diện bảng mã tiếng Việt, xem bảng dữ liệu, tính 10 chỉ số thống kê và vẽ 5 loại biểu đồ Matplotlib.</p>
+      <span class="card-cta">Mở Dự án 4 &rarr;</span>
+    </a>
+  </div>
+</main>
+{% endblock %}

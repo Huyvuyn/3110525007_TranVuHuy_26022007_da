@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}DA1 — Mô phỏng Định lí Giới hạn Trung tâm{% endblock %}
+{% block content %}
+<header class="hero">
+  <div class="container">
+    <p class="eyebrow">DỰ ÁN 1 · da1_clt.py</p>
+    <h1>Định lí Giới hạn Trung tâm (CLT)</h1>
+    <p class="lead">Quan sát phân phối trung bình mẫu hội tụ về dạng chuông chuẩn khi cỡ mẫu n tăng từ phân phối gốc Exp(λ = 1).</p>
+  </div>
+</header>
+
+<main class="container section grid-sidebar">
+  <section class="card">
+    <h2>Video mô phỏng</h2>
+    {% if video_exists %}
+    <video controls playsinline preload="metadata">
+      <source src="{{ url_for('static', path='/video/clt_simulation.mp4') }}" type="video/mp4">
+      Trình duyệt không hỗ trợ phát video HTML5.
+    </video>
+    {% else %}
+    <p class="error-box">Chưa tìm thấy <code>static/video/clt_simulation.mp4</code>. Hãy chạy <code>scripts/da1_generate_video.py</code>.</p>
+    {% endif %}
+    <div class="note-box">Công thức chuẩn hóa: <code>Zn = (X̄n − μ) / (σ / √n) → N(0, 1)</code></div>
+  </section>
+
+  <aside class="card">
+    <h2>Cách quan sát</h2>
+    <ol class="list">
+      <li>So sánh kích thước mẫu n qua các mốc 1, 2, 5, 10, 30, 60 và 100.</li>
+      <li>Biểu đồ trái cho thấy trung bình mẫu co hẹp quanh kỳ vọng μ = 1 theo tỷ lệ 1/√n.</li>
+      <li>Biểu đồ phải cho thấy từ n ≥ 30, histogram khớp sát đường chuẩn tắc N(0, 1).</li>
+    </ol>
+  </aside>
+</main>
+{% endblock %}
